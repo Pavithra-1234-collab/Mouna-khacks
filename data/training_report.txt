@@ -1,0 +1,30 @@
+              precision    recall  f1-score   support
+
+           0      0.932     0.838     0.882       327
+           1      0.854     0.940     0.895       331
+
+    accuracy                          0.889       658
+   macro avg      0.893     0.889     0.889       658
+weighted avg      0.893     0.889     0.889       658
+
+[[274  53]
+ [ 20 311]]
+scenario
+sports_play_contact    0.568
+card_dropped           0.257
+dancing_exercise       0.231
+friendly_hug_tug       0.184
+forced_restraint       0.137
+crowd_cheering         0.125
+running                0.114
+grab_and_pull          0.074
+hitting_struggle       0.057
+id_card_snatched       0.053
+push_and_fall          0.048
+followed_then_rush     0.024
+forced_into_vehicle    0.019
+battery_or_bt_off      0.000
+tunnel_or_parking      0.000
+vehicle_braking        0.000
+walking                0.000
+Name: wrong, dtype: float64
