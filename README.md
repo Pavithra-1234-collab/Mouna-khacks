@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # MOUNA — Windows-friendly local safety operations demo
 
 **This is a hackathon software prototype, not an emergency service or deployable personal safety device.** All incidents, device identities, police/service routes, responder acknowledgements, and locations are simulations. It must not be relied on for personal safety.
@@ -38,3 +39,13 @@ The dataset is synthetic; the held-out subject split has no real-world meaning. 
 `data/` contains the untouched provided dataset, generator, training script and original build brief, plus the trained joblib model, metrics and training report. To retrain with supplied script: `cd data` and run `python train_sensor_model.py`. The packaged metrics correspond to the packaged synthetic model. Regenerate metrics if modifying data/model. Never load untrusted joblib files.
 
 All user data is written to `runtime/` beside app.py, including the SQLite DB and keys. Keep that directory private. Stopping the server does not erase it. Back up keys only if you actually need to preserve demo data. To reset the entire demo, stop the server and remove/rename the runtime folder; this permanently removes accessible demo records and keys (not certified erasure). The package includes no user photos or live runtime database.
+=======
+# Mouna-khacks
+TEAM NAME - TECH TITANS /n
+TEAM LEADER - PAVITHRA V
+GITHUB ID'S OF TEAM MEMBERS
+1. https://github.com/Pavithra-1234-collab
+2. https://github.com/aashritha-sathyanarayana
+3. https://github.com/hiba230706
+4. https://github.com/jaisudha
+>>>>>>> 2e28c981d178cee8469b8910f0ed1621423be52f
