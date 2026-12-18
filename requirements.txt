@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 streamlit
 torch
 torchvision
@@ -6,3 +7,15 @@ av
 numpy
 pillow
 streamlit-webrtc
+=======
+fastapi==0.141.1
+uvicorn==0.52.1
+python-multipart
+pandas==2.2.3
+numpy==2.3.5
+scikit-learn==1.8.0
+joblib==1.5.3
+cryptography==50.0.0
+pypdf==6.21.4
+httpx
+>>>>>>> bf26c1a9c183f3777dd48629ff0ff72077238181

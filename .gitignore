@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Ignore Python cache files
 __pycache__/
 *.pyc
@@ -14,3 +15,35 @@ Thumbs.db
 #static files
 
 kaggle.json
+=======
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+.next/
+
+# ML models and datasets
+*.h5
+*.pt
+*.pth
+*.onnx
+dataset/private/
+uploads/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+>>>>>>> bf26c1a9c183f3777dd48629ff0ff72077238181

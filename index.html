@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOUNA CIVIC — Public Safety Monitoring &amp; Incident Simulation</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #090d16;
+            color: #cbd5e1;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-size: 12px;
+            user-select: none;
+        }
+
+        /* Workstation Grid */
+        #app {
+            display: grid;
+            grid-template-rows: 42px 1fr;
+            grid-template-columns: 70% 30%;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Compact Header */
+        #header {
+            grid-column: 1 / 3;
+            background: #0d1320;
+            border-bottom: 1px solid #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+        }
+        .header-left { display: flex; align-items: center; gap: 14px; }
+        .brand-title { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; color: #f8fafc; }
+        .brand-sub { font-size: 11px; color: #64748b; border-left: 1px solid #1e293b; padding-left: 12px; }
+        .header-right { display: flex; align-items: center; gap: 8px; }
+        .sys-badge {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            padding: 3px 8px;
+            border: 1px solid #1e293b;
+            background: #111827;
+            color: #94a3b8;
+            border-radius: 3px;
+        }
+        .sys-badge.sim { border-color: #0e7490; color: #22d3ee; background: #082f49; }
+
+        /* Left Column: Viewport + Scenario Bar */
+        #mainArea {
+            display: grid;
+            grid-template-rows: 1fr 48px;
+            position: relative;
+            overflow: hidden;
+            border-right: 1px solid #1e293b;
+        }
+        #viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #070b14;
+        }
+        #viewport canvas { display: block; width: 100%; height: 100%; }
+
+        /* Viewport Overlay Controls (Compact, Industrial) */
+        #camBar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            z-index: 10;
+        }
+        .vp-btn {
+            background: rgba(13, 19, 32, 0.9);
+            border: 1px solid #334155;
+            color: #cbd5e1;
+            font-size: 11px;
+            padding: 5px 9px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .vp-btn:hover { border-color: #38bdf8; color: #f8fafc; }
+        .vp-btn.active { background: #0c4a6e; border-color: #38bdf8; color: #ffffff; }
+
+        #envBar {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 4px;
+            z-index: 10;
+        }
+
+        #selectionBar {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(13, 19, 32, 0.9);
+            border: 1px solid #1e293b;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #94a3b8;
+            pointer-events: none;
+        }
+        #selectionBar strong { color: #38bdf8; font-weight: 600; }
+
+        /* Scenario Control Bar */
+        #scenarioBar {
+            background: #0d1320;
+            border-top: 1px solid #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            gap: 10px;
+        }
+        .sc-group { display: flex; align-items: center; gap: 6px; }
+        .sc-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; }
+        select.sc-select {
+            background: #111827;
+            border: 1px solid #334155;
+            color: #f8fafc;
+            font-size: 11.5px;
+            padding: 4px 8px;
+            border-radius: 3px;
+            outline: none;
+        }
+        .sc-btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .sc-btn:hover { border-color: #38bdf8; }
+        .sc-btn.primary { background: #0369a1; border-color: #0284c7; color: #ffffff; }
+        .sc-btn.primary:hover { background: #0284c7; }
+        .sc-btn.warn { background: #92400e; border-color: #d97706; color: #fef3c7; }
+        .sc-btn.danger { background: #991b1b; border-color: #dc2626; color: #fee2e2; }
+
+        /* Right-Hand Monitoring Sidebar */
+        #sidebar {
+            background: #0b101b;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .sb-section {
+            border-bottom: 1px solid #1e293b;
+            padding: 10px 12px;
+        }
+        .sb-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .sb-title {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+        }
+        .kv-grid {
+            display: grid;
+            grid-template-columns: 44% 56%;
+            row-gap: 4px;
+            column-gap: 6px;
+            font-size: 11.5px;
+        }
+        .kv-k { color: #64748b; }
+        .kv-v { color: #e2e8f0; font-weight: 500; text-align: right; word-break: break-word; }
+        .kv-v.mono { font-family: Consolas, monospace; font-size: 11px; }
+
+        .state-off { color: #64748b; }
+        .state-on { color: #34d399; }
+        .state-sim { color: #22d3ee; font-weight: 600; }
+        .state-warn { color: #fbbf24; font-weight: 600; }
+        .state-alert { color: #f87171; font-weight: 700; }
+
+        .action-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .action-row button { flex: 1; }
+
+        /* Evidence Timeline */
+        #timelineList {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 170px;
+            overflow-y: auto;
+        }
+        .tl-item {
+            display: grid;
+            grid-template-columns: 46px 1fr;
+            gap: 8px;
+            font-size: 11px;
+            padding: 4px 6px;
+            background: #111827;
+            border-left: 2px solid #334155;
+        }
+        .tl-item.warn { border-left-color: #f59e0b; }
+        .tl-item.alert { border-left-color: #ef4444; }
+        .tl-item.ok { border-left-color: #10b981; }
+        .tl-time { font-family: Consolas, monospace; color: #64748b; }
+        .tl-msg { color: #cbd5e1; }
+    </style>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+
+<div id="app">
+    <header id="header">
+        <div class="header-left">
+            <span class="brand-title">MOUNA CIVIC</span>
+            <span class="brand-sub">Public Safety Monitoring &amp; Incident Simulation Workstation</span>
+        </div>
+        <div class="header-right">
+            <span class="sys-badge sim" id="simClockBadge">SIM TIME: 00:00.0</span>
+            <span class="sys-badge">LOCAL SIMULATION ONLY · NO LIVE SENSORS</span>
+        </div>
+    </header>
+
+    <div id="mainArea">
+        <div id="viewport">
+            <div id="camBar">
+                <button class="vp-btn active" data-preset="primary">Primary Streetlight</button>
+                <button class="vp-btn" data-preset="incident">Pedestrian Incident</button>
+                <button class="vp-btn" data-preset="street">Street-Level</button>
+                <button class="vp-btn" data-preset="eventCam">Simulated Event Cam</button>
+                <button class="vp-btn" data-preset="overview">District Overview</button>
+            </div>
+            <div id="envBar">
+                <button class="vp-btn" id="btnDayNight">Mode: Nighttime</button>
+                <button class="vp-btn" id="btnRadarOverlay">Radar Coverage: OFF</button>
+            </div>
+            <div id="selectionBar">Selected: <strong id="selName">MOUNA-001 (Primary Corridor Pole)</strong> &nbsp;|&nbsp; Drag: Orbit · Right-Drag: Pan · Scroll: Zoom</div>
+        </div>
+
+        <div id="scenarioBar">
+            <div class="sc-group">
+                <span class="sc-label">Scenario</span>
+                <select id="scenarioSelect" class="sc-select">
+                    <option value="normal">Normal Pedestrian Activity</option>
+                    <option value="benign">Scenario A: Benign Adult-Child Interaction</option>
+                    <option value="distress">Scenario B: Possible Serious Physical Distress</option>
+                    <option value="fall">Fall / Medical Distress</option>
+                </select>
+            </div>
+            <div class="sc-group">
+                <button class="sc-btn primary" id="btnStart">Start Scenario</button>
+                <button class="sc-btn" id="btnPause">Pause</button>
+                <button class="sc-btn" id="btnReset">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <aside id="sidebar">
+        <!-- 7. Device Monitoring -->
+        <section class="sb-section">
+            <div class="sb-header">
+                <span class="sb-title">Device Monitoring (Simulated)</span>
+                <span class="sys-badge" id="devIdBadge">MOUNA-001</span>
+            </div>
+            <div class="kv-grid">
+                <span class="kv-k">Assigned Zone</span><span class="kv-v" id="devZone">Corridor North-West</span>
+                <span class="kv-k">Location</span><span class="kv-v mono" id="devLoc">(-6.5, 0.2, -5.8)</span>
+                <span class="kv-k">Connectivity</span><span class="kv-v state-on" id="devConn">ONLINE (SIMULATED)</span>
+                <span class="kv-k">LED Illumination</span><span class="kv-v" id="devLed">70% (Nominal)</span>
+                <span class="kv-k">mmWave Radar</span><span class="kv-v state-sim" id="devRadar">SIMULATED ACTIVE</span>
+                <span class="kv-k">Camera State</span><span class="kv-v state-off" id="devCam">OFF</span>
+                <span class="kv-k">Microphone State</span><span class="kv-v state-off" id="devMic">OFF</span>
+                <span class="kv-k">Comm Link</span><span class="kv-v state-on" id="devLink">LoRaWAN / Fiber (SIM)</span>
+                <span class="kv-k">Local Recording</span><span class="kv-v state-off" id="devRec">STANDBY</span>
+            </div>
+        </section>
+
+        <!-- 8. Event Assessment -->
+        <section class="sb-section">
+            <div class="sb-header">
+                <span class="sb-title">Event Assessment</span>
+                <span class="sys-badge" id="evBadge">NO ACTIVE EVENT</span>
+            </div>
+            <div class="kv-grid">
+                <span class="kv-k">Incident ID</span><span class="kv-v mono" id="evId">—</span>
+                <span class="kv-k">Detection Time</span><span class="kv-v mono" id="evTime">—</span>
+                <span class="kv-k">Detection Source</span><span class="kv-v" id="evSource">—</span>
+                <span class="kv-k">Observed Movement</span><span class="kv-v" id="evMove">Nominal pedestrian flow</span>
+                <span class="kv-k">Classification</span><span class="kv-v" id="evClass">None</span>
+                <span class="kv-k">Sim. Rule Score</span><span class="kv-v mono" id="evScore">0.00</span>
+                <span class="kv-k">Severity / Uncertainty</span><span class="kv-v" id="evSev">—</span>
+                <span class="kv-k">Human Verification</span><span class="kv-v" id="evVerify">Not Required</span>
+                <span class="kv-k">Recommended Action</span><span class="kv-v" id="evAction">Continue passive monitoring</span>
+            </div>
+            <div class="action-row" id="reviewActions" style="display:none;">
+                <button class="sc-btn" id="btnMarkBenign">Mark Benign (Close)</button>
+                <button class="sc-btn danger" id="btnApproveEscalate">Approve Escalation</button>
+            </div>
+        </section>
+
+        <!-- 10. Incident Response -->
+        <section class="sb-section">
+            <div class="sb-header">
+                <span class="sb-title">Incident Response (Local Mock)</span>
+            </div>
+            <div class="kv-grid">
+                <span class="kv-k">Priority</span><span class="kv-v" id="resPrio">—</span>
+                <span class="kv-k">Nearest Receiver</span><span class="kv-v" id="resStation">Sector-4 Police Station</span>
+                <span class="kv-k">Straight-Line Dist.</span><span class="kv-v mono" id="resDist">44.2 m (Simulated)</span>
+                <span class="kv-k">Alert Delivery</span><span class="kv-v" id="resStatus">IDLE</span>
+                <span class="kv-k">Delivery Time</span><span class="kv-v mono" id="resTime">—</span>
+                <span class="kv-k">Human Ack</span><span class="kv-v" id="resAck">—</span>
+                <span class="kv-k">Assigned Responder</span><span class="kv-v" id="resUnit">—</span>
+                <span class="kv-k">Closure Status</span><span class="kv-v" id="resClose">—</span>
+            </div>
+        </section>
+
+        <!-- 11. Evidence Timeline -->
+        <section class="sb-section" style="flex:1;">
+            <div class="sb-header">
+                <span class="sb-title">Evidence Timeline</span>
+            </div>
+            <div id="timelineList">
+                <div class="tl-item"><span class="tl-time">00:00.0</span><span class="tl-msg">Workstation initialized. Camera &amp; microphone OFF.</span></div>
+            </div>
+        </section>
+    </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ==========================================
+// PHASE A: SCENE, RENDERER & CAMERA
+// ==========================================
+const viewportEl = document.getElementById('viewport');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1322);
+scene.fog = new THREE.FogExp2(0x0b1322, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(46, viewportEl.clientWidth / viewportEl.clientHeight, 0.2, 300);
+camera.position.set(4.5, 5.2, 6.8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(viewportEl.clientWidth, viewportEl.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.22;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+viewportEl.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 1.8;
+controls.maxDistance = 95;
+controls.maxPolarAngle = Math.PI * 0.485;
+controls.target.set(-6.5, 2.4, -5.8);
+controls.update();
+
+// Smooth camera transition state
+let camTransition = null;
+const cameraPresets = {
+    primary:   { pos: [2.2, 4.8, 3.8],   target: [-6.5, 2.6, -5.8] },
+    incident:  { pos: [-1.5, 4.2, 2.5],  target: [-6.5, 1.1, -6.8] },
+    street:    { pos: [-18.0, 2.1, -6.2], target: [4.0, 1.6, -6.2] },
+    eventCam:  { pos: [-6.3, 4.5, -5.4], target: [-6.5, 0.8, -7.8] },
+    overview:  { pos: [34.0, 26.0, 36.0], target: [0.0, 1.5, -2.0] }
+};
+
+function goToPreset(key) {
+    const p = cameraPresets[key];
+    if (!p) return;
+    camTransition = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...p.pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...p.target),
+        t: 0
+    };
+}
+
+// ==========================================
+// LIGHTING (NIGHTTIME DEFAULT + DAYTIME TOGGLE)
+// ==========================================
+const hemiLight = new THREE.HemisphereLight(0x5271a8, 0x1a202c, 1.05);
+scene.add(hemiLight);
+
+const moonLight = new THREE.DirectionalLight(0xcbd5e1, 1.1);
+moonLight.position.set(28, 42, 22);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.shadow.camera.near = 5;
+moonLight.shadow.camera.far = 110;
+moonLight.shadow.camera.left = -45;
+moonLight.shadow.camera.right = 45;
+moonLight.shadow.camera.top = 45;
+moonLight.shadow.camera.bottom = -45;
+moonLight.shadow.bias = -0.0005;
+scene.add(moonLight);
+
+let isDaytime = false;
+function setDayNight(day) {
+    isDaytime = day;
+    if (day) {
+        scene.background.setHex(0x87a8d0);
+        scene.fog.color.setHex(0x87a8d0);
+        scene.fog.density = 0.004;
+        hemiLight.intensity = 1.6;
+        moonLight.color.setHex(0xfffbeb);
+        moonLight.intensity = 2.0;
+    } else {
+        scene.background.setHex(0x0b1322);
+        scene.fog.color.setHex(0x0b1322);
+        scene.fog.density = 0.0085;
+        hemiLight.intensity = 1.05;
+        moonLight.color.setHex(0xcbd5e1);
+        moonLight.intensity = 1.1;
+    }
+    document.getElementById('btnDayNight').textContent = `Mode: ${day ? 'Daytime' : 'Nighttime'}`;
+}
+
+// ==========================================
+// PROCEDURAL TEXTURES & MATERIALS
+// ==========================================
+function makeAsphaltTex() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#222834';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 12000; i++) {
+        const v = 28 + Math.floor(Math.random() * 24);
+        ctx.fillStyle = `rgb(${v},${v + 3},${v + 8})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 4);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makePlateTex(text, bg = '#0f172a', fg = '#38bdf8') {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 256, 64);
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(3, 3, 250, 58);
+    ctx.fillStyle = fg;
+    ctx.font = 'bold 26px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 128, 33);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+const matAsphalt = new THREE.MeshStandardMaterial({ map: makeAsphaltTex(), roughness: 0.86, metalness: 0.05 });
+const matSidewalk = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.84, metalness: 0.04 });
+const matCurb = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78 });
+const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.78 });
+const matPoleMetal = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.82 });
+const matGlass = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.12, metalness: 0.85 });
+const matWinLit = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.7, roughness: 0.3 });
+const matWinDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.6 });
+const matRoadWhite = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55 });
+
+// ==========================================
+// URBAN SAFETY CORRIDOR (2-4 DETAILED BLOCKS)
+// ==========================================
+const corridorGroup = new THREE.Group();
+scene.add(corridorGroup);
+
+// Main Road (East-West, Z = -4.5..4.5, 9m wide)
+const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(96, 9), matAsphalt);
+roadMesh.rotation.x = -Math.PI / 2;
+roadMesh.receiveShadow = true;
+corridorGroup.add(roadMesh);
+
+// Cross Street (North-South at X = 14, 7m wide)
+const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(7, 56), matAsphalt);
+crossRoad.rotation.x = -Math.PI / 2;
+crossRoad.position.set(14, 0.002, 0);
+crossRoad.receiveShadow = true;
+corridorGroup.add(crossRoad);
+
+// Dashed lane markings & Zebra Crossing
+for (let x = -42; x <= 42; x += 5) {
+    if (Math.abs(x - 14) < 5.5 || Math.abs(x + 2) < 3) continue;
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.14), matRoadWhite);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(x, 0.01, 0);
+    corridorGroup.add(dash);
+}
+for (let z = -3.6; z <= 3.6; z += 1.2) {
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.55), matRoadWhite);
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.position.set(-2, 0.012, z);
+    corridorGroup.add(stripe);
+}
+
+// Raised Sidewalks (North Z < -4.5, South Z > 4.5)
+function addSidewalkBlock(x, z, w, d) {
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, d), matSidewalk);
+    sw.position.set(x, 0.09, z);
+    sw.receiveShadow = true;
+    corridorGroup.add(sw);
+}
+addSidewalkBlock(-14, -14.5, 48, 20);
+addSidewalkBlock(30, -14.5, 25, 20);
+addSidewalkBlock(-14, 14.5, 48, 20);
+addSidewalkBlock(30, 14.5, 25, 20);
+
+// ==========================================
+// DETAILED BUILDINGS (INDIVIDUAL WINDOWS)
+// ==========================================
+function createDetailedBuilding({ name, x, z, w, d, h, color, floors, signText = null }) {
+    const g = new THREE.Group();
+    g.name = name;
+    g.position.set(x, 0.18, z);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.08 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+    body.position.y = h / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+
+    // Entrance canopy & door
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.18, 1.4), matDarkMetal);
+    canopy.position.set(0, 3.1, d / 2 + 0.7);
+    g.add(canopy);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.5, 0.1), matGlass);
+    door.position.set(0, 1.25, d / 2 + 0.04);
+    g.add(door);
+
+    // Individual recessed-style windows on front & back
+    const cols = Math.max(2, Math.floor((w - 2) / 2.6));
+    for (let f = 1; f < floors; f++) {
+        const wy = 1.6 + f * 3.0;
+        for (let c = 0; c < cols; c++) {
+            const wx = -w / 2 + 1.8 + c * ((w - 3.6) / Math.max(1, cols - 1));
+            const isLit = ((f + c) % 3 !== 0);
+            const win = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.45, 0.08), isLit ? matWinLit : matWinDark);
+            win.position.set(wx, wy, d / 2 + 0.03);
+            g.add(win);
+        }
+    }
+
+    // Rooftop parapet
+    const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.4, d + 0.2), matCurb);
+    parapet.position.y = h + 0.2;
+    g.add(parapet);
+
+    if (signText) {
+        const sign = new THREE.Mesh(
+            new THREE.PlaneGeometry(4.8, 1.0),
+            new THREE.MeshBasicMaterial({ map: makePlateTex(signText, '#0b1324', '#38bdf8') })
+        );
+        sign.position.set(0, 3.7, d / 2 + 0.08);
+        g.add(sign);
+    }
+
+    corridorGroup.add(g);
+    return g;
+}
+
+createDetailedBuilding({ name: 'MOUNA Control Centre', x: -16, z: -15, w: 14, d: 10, h: 12, color: 0x334155, floors: 4, signText: 'MOUNA CONTROL' });
+createDetailedBuilding({ name: 'Commercial Storefront', x: -1, z: -15, w: 12, d: 9, h: 9.5, color: 0x475569, floors: 3, signText: 'SURYA RETAIL' });
+createDetailedBuilding({ name: 'Residential Apartments', x: -30, z: -15, w: 11, d: 10, h: 13, color: 0x7c2d12, floors: 4 });
+createDetailedBuilding({ name: 'Sector-4 Police Station', x: 26, z: 14, w: 13, d: 10, h: 9, color: 0x1e3a5f, floors: 3, signText: 'SECTOR-4 POLICE' });
+createDetailedBuilding({ name: 'Southside Residences', x: -10, z: 15, w: 14, d: 9, h: 12, color: 0x57534e, floors: 4 });
+
+// Bus Shelter, Parked Cars, Trees & Benches
+const busShelter = new THREE.Group();
+busShelter.position.set(4, 0.18, -6.0);
+const bsRoof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 1.6), matDarkMetal);
+bsRoof.position.y = 2.45;
+busShelter.add(bsRoof);
+const bsGlass = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.2, 0.08), matGlass);
+bsGlass.position.set(0, 1.25, -0.7);
+busShelter.add(bsGlass);
+corridorGroup.add(busShelter);
+
+function addParkedCar(x, z, color) {
+    const car = new THREE.Group();
+    car.position.set(x, 0, z);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.72, 1.8), new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.65 }));
+    body.position.y = 0.58;
+    body.castShadow = true;
+    car.add(body);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.58, 1.55), matGlass);
+    cabin.position.set(-0.15, 1.2, 0);
+    car.add(cabin);
+    corridorGroup.add(car);
+}
+addParkedCar(-18, -3.2, 0x94a3b8);
+addParkedCar(7, 3.2, 0x3b82f6);
+
+function addTree(x, z) {
+    const t = new THREE.Group();
+    t.position.set(x, 0.18, z);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 2.0, 8), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 }));
+    trunk.position.y = 1.0;
+    trunk.castShadow = true;
+    t.add(trunk);
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 1), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 }));
+    crown.position.y = 2.7;
+    crown.castShadow = true;
+    t.add(crown);
+    corridorGroup.add(t);
+}
+[-24, -12, 8, 22].forEach(x => addTree(x, -7.8));
+
+// ==========================================
+// 4. MOUNA STREETLIGHTS (6-10 POLES)
+// ==========================================
+const streetlightsGroup = new THREE.Group();
+const radarOverlayGroup = new THREE.Group();
+radarOverlayGroup.visible = false;
+scene.add(streetlightsGroup, radarOverlayGroup);
+
+const mounaPoles = new Map();
+const responseCentres = [
+    { name: 'Sector-4 Police Station', x: 26, z: 14 },
+    { name: 'MOUNA Control Centre', x: -16, z: -15 }
+];
+
+function createMounaStreetlight(id, x, z, rotY, zone, isPrimary = false) {
+    const g = new THREE.Group();
+    g.name = id;
+    g.position.set(x, 0.18, z);
+    g.rotation.y = rotY;
+    g.userData = { id, zone, x, z, isPrimary };
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.5), matDarkMetal);
+    base.name = `${id}_Foundation`;
+    base.position.y = 0.07;
+    g.add(base);
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.13, 5.8, 16), matPoleMetal);
+    pole.name = `${id}_MetallicPole`;
+    pole.position.y = 3.04;
+    pole.castShadow = true;
+    g.add(pole);
+
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.45, 10), matPoleMetal);
+    arm.name = `${id}_MountingBracket`;
+    arm.rotation.z = Math.PI / 2 - 0.1;
+    arm.position.set(0.68, 5.85, 0);
+    g.add(arm);
+
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 2.0 });
+    const luminaire = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 0.32), ledMat);
+    luminaire.name = `${id}_LEDLuminaire`;
+    luminaire.position.set(1.36, 5.92, 0);
+    g.add(luminaire);
+
+    const radar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.08), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 }));
+    radar.name = `${id}_mmWaveRadar`;
+    radar.position.set(0.15, 4.4, 0);
+    g.add(radar);
+
+    const cam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.24), matDarkMetal);
+    cam.name = `${id}_Camera`;
+    cam.position.set(0, 4.2, 0.16);
+    g.add(cam);
+
+    const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8), matPoleMetal);
+    mic.name = `${id}_Microphone`;
+    mic.position.set(-0.15, 4.4, 0);
+    g.add(mic);
+
+    const ctrl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 0.2), matDarkMetal);
+    ctrl.name = `${id}_ControllerEnclosure`;
+    ctrl.position.set(0, 1.7, 0.18);
+    g.add(ctrl);
+
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.07), new THREE.MeshBasicMaterial({ map: makePlateTex(id) }));
+    plate.name = `${id}_IDPlate`;
+    plate.position.set(0, 1.74, 0.29);
+    g.add(plate);
+
+    const statusMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), statusMat);
+    statusLed.name = `${id}_StatusIndicator`;
+    statusLed.position.set(0.1, 1.56, 0.29);
+    g.add(statusLed);
+
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.55, 8), matPoleMetal);
+    ant.name = `${id}_WirelessAntenna`;
+    ant.position.set(0, 6.2, 0);
+    g.add(ant);
+
+    const light = new THREE.PointLight(0xffcf70, isPrimary ? 24 : 16, 20, 1.5);
+    light.position.set(1.36, 5.65, 0);
+    g.add(light);
+
+    // Virtual detection zone ring
+    const ring = new THREE.Mesh(
+        new THREE.RingGeometry(6.8, 7.0, 40),
+        new THREE.MeshBasicMaterial({ color: isPrimary ? 0x38bdf8 : 0x14b8a6, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, 0.2, z);
+    radarOverlayGroup.add(ring);
+
+    streetlightsGroup.add(g);
+    mounaPoles.set(id, { group: g, light, ledMat, statusMat, zone, x, z });
+}
+
+createMounaStreetlight('MOUNA-001', -6.5, -5.8, -Math.PI / 2, 'Corridor North-West (Primary)', true);
+createMounaStreetlight('MOUNA-002', 6.5, -5.8, -Math.PI / 2, 'Corridor North-East');
+createMounaStreetlight('MOUNA-003', -20.5, -5.8, -Math.PI / 2, 'Control Centre Front');
+createMounaStreetlight('MOUNA-004', -6.5, 5.8, Math.PI / 2, 'Corridor South-West');
+createMounaStreetlight('MOUNA-005', 6.5, 5.8, Math.PI / 2, 'Corridor South-East');
+createMounaStreetlight('MOUNA-006', 22.0, 5.8, Math.PI / 2, 'Sector-4 Police Front');
+
+// ==========================================
+// PHASE C: ARTICULATED CHARACTER MODELS
+// ==========================================
+function createCharacter(shirtColor, scale = 1.0) {
+    const root = new THREE.Group();
+    const skin = new THREE.MeshStandardMaterial({ color: 0xd9a077, roughness: 0.7 });
+    const shirt = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.8 });
+    const pants = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.16), pants);
+    leftLeg.position.set(-0.09, 0.39, 0);
+    leftLeg.castShadow = true;
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.16), pants);
+    rightLeg.position.set(0.09, 0.39, 0);
+    rightLeg.castShadow = true;
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.54, 0.22), shirt);
+    torso.position.set(0, 1.05, 0);
+    torso.castShadow = true;
+
+    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.48, 0.12), shirt);
+    leftArm.position.set(-0.25, 1.05, 0);
+    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.48, 0.12), shirt);
+    rightArm.position.set(0.25, 1.05, 0);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), skin);
+    head.position.set(0, 1.48, 0);
+    head.castShadow = true;
+
+    root.add(leftLeg, rightLeg, torso, leftArm, rightArm, head);
+    root.scale.setScalar(scale);
+    root.userData = { leftLeg, rightLeg, leftArm, rightArm, torso };
+    return root;
+}
+
+const actorsGroup = new THREE.Group();
+scene.add(actorsGroup);
+
+const actorMother = createCharacter(0x0ea5e9, 1.0);
+const actorChild = createCharacter(0xfbbf24, 0.68);
+const actorWoman = createCharacter(0xf43f5e, 0.98);
+const actorGroup1 = createCharacter(0x475569, 1.04);
+const actorGroup2 = createCharacter(0x334155, 1.02);
+actorsGroup.add(actorMother, actorChild, actorWoman, actorGroup1, actorGroup2);
+
+// ==========================================
+// PHASE D: SCENARIO ENGINE, SIDEBAR & TIMELINE
+// ==========================================
+let simState = {
+    scenario: 'normal',
+    running: false,
+    paused: false,
+    elapsed: 0,
+    stage: 0
+};
+
+const timelineEl = document.getElementById('timelineList');
+function addTimeline(msg, type = '') {
+    const item = document.createElement('div');
+    item.className = `tl-item ${type}`;
+    const t = simState.elapsed.toFixed(1).padStart(5, '0');
+    item.innerHTML = `<span class="tl-time">00:${t}</span><span class="tl-msg">${msg}</span>`;
+    timelineEl.prepend(item);
+}
+
+function setDeviceUI(camState, micState, ledPct, recState) {
+    const camEl = document.getElementById('devCam');
+    const micEl = document.getElementById('devMic');
+    const recEl = document.getElementById('devRec');
+    camEl.textContent = camState;
+    camEl.className = `kv-v ${camState === 'OFF' ? 'state-off' : 'state-sim'}`;
+    micEl.textContent = micState;
+    micEl.className = `kv-v ${micState === 'OFF' ? 'state-off' : 'state-sim'}`;
+    recEl.textContent = recState;
+    recEl.className = `kv-v ${recState === 'STANDBY' ? 'state-off' : 'state-sim'}`;
+    document.getElementById('devLed').textContent = ledPct;
+}
+
+function resetSimulation() {
+    simState.running = false;
+    simState.paused = false;
+    simState.elapsed = 0;
+    simState.stage = 0;
+    document.getElementById('simClockBadge').textContent = 'SIM TIME: 00:00.0';
+
+    // Reset poles
+    mounaPoles.forEach((p, id) => {
+        p.light.intensity = p.group.userData.isPrimary ? 24 : 16;
+        p.statusMat.color.setHex(0x10b981);
+    });
+
+    setDeviceUI('OFF', 'OFF', '70% (Nominal)', 'STANDBY');
+    document.getElementById('evBadge').textContent = 'NO ACTIVE EVENT';
+    document.getElementById('evId').textContent = '—';
+    document.getElementById('evTime').textContent = '—';
+    document.getElementById('evSource').textContent = '—';
+    document.getElementById('evMove').textContent = 'Nominal pedestrian flow';
+    document.getElementById('evClass').textContent = 'None';
+    document.getElementById('evScore').textContent = '0.00';
+    document.getElementById('evSev').textContent = '—';
+    document.getElementById('evVerify').textContent = 'Not Required';
+    document.getElementById('evAction').textContent = 'Continue passive monitoring';
+    document.getElementById('reviewActions').style.display = 'none';
+
+    document.getElementById('resPrio').textContent = '—';
+    document.getElementById('resStatus').textContent = 'IDLE';
+    document.getElementById('resTime').textContent = '—';
+    document.getElementById('resAck').textContent = '—';
+    document.getElementById('resUnit').textContent = '—';
+    document.getElementById('resClose').textContent = '—';
+
+    timelineEl.innerHTML = '';
+    addTimeline('Simulation reset. Camera & microphone OFF.');
+
+    // Position actors for idle
+    actorMother.position.set(-10.5, 0.18, -7.2);
+    actorChild.position.set(-11.1, 0.18, -7.2);
+    actorWoman.position.set(-5.0, 0.18, -7.5);
+    actorGroup1.position.set(-3.2, 0.18, -8.2);
+    actorGroup2.position.set(-2.5, 0.18, -7.8);
+}
+
+function updateScenarioStep(dt) {
+    if (!simState.running || simState.paused) return;
+    simState.elapsed += dt;
+    document.getElementById('simClockBadge').textContent = `SIM TIME: 00:${simState.elapsed.toFixed(1).padStart(4, '0')}`;
+
+    const t = simState.elapsed;
+    const sc = simState.scenario;
+
+    if (sc === 'normal') {
+        actorMother.position.x = -10.5 + Math.sin(t * 0.5) * 2.5;
+        actorChild.position.x = actorMother.position.x - 0.6;
+        return;
+    }
+
+    if (sc === 'benign') {
+        // Scenario A: Benign Adult-Child Interaction
+        actorMother.position.x = -9.5 + Math.min(t * 0.6, 3.2);
+        actorChild.position.x = actorMother.position.x - (t > 2.5 && t < 4.5 ? 0.35 : 0.85);
+        if (t > 2.5 && simState.stage === 0) {
+            simState.stage = 1;
+            document.getElementById('evBadge').textContent = 'CANDIDATE EVENT';
+            document.getElementById('evId').textContent = 'INC-SIM-104';
+            document.getElementById('evTime').textContent = `00:${t.toFixed(1)}`;
+            document.getElementById('evSource').textContent = 'MOUNA-001 mmWave Radar';
+            document.getElementById('evMove').textContent = 'Abrupt lateral pull detected';
+            document.getElementById('evClass').textContent = 'Ambiguous Movement';
+            document.getElementById('evScore').textContent = '0.42';
+            document.getElementById('evSev').textContent = 'Low / High Uncertainty';
+            document.getElementById('evVerify').textContent = 'Pending Review';
+            document.getElementById('evAction').textContent = 'Verify context before escalation';
+            document.getElementById('reviewActions').style.display = 'flex';
+            addTimeline('Radar anomaly detected near MOUNA-001.', 'warn');
+            addTimeline('Candidate event INC-SIM-104 created (Context ambiguous).');
+        }
+        if (t > 6.0 && simState.stage === 1) {
+            simState.stage = 2;
+            document.getElementById('evBadge').textContent = 'CLOSED (BENIGN)';
+            document.getElementById('evClass').textContent = 'Benign Activity (Scripted Context)';
+            document.getElementById('evVerify').textContent = 'Confirmed Benign';
+            document.getElementById('evAction').textContent = 'Closed without dispatch';
+            document.getElementById('resClose').textContent = 'Closed · False Positive';
+            document.getElementById('reviewActions').style.display = 'none';
+            addTimeline('Human review confirmed benign interaction. Closed without dispatch.', 'ok');
+        }
+    }
+
+    if (sc === 'distress') {
+        // Scenario B: Possible Serious Physical Distress (non-graphic)
+        if (t < 3.0) {
+            actorWoman.position.set(-6.5, 0.18, -7.2);
+            actorGroup1.position.set(-4.5 + t * 0.4, 0.18, -7.4);
+            actorGroup2.position.set(-4.2 + t * 0.4, 0.18, -6.9);
+        } else {
+            const shift = Math.min((t - 3.0) * 0.55, 3.0);
+            actorWoman.position.set(-6.5 - shift, 0.18, -7.2);
+            actorGroup1.position.set(-6.0 - shift, 0.18, -7.5);
+            actorGroup2.position.set(-5.8 - shift, 0.18, -6.9);
+        }
+
+        if (t > 3.2 && simState.stage === 0) {
+            simState.stage = 1;
+            setDeviceUI('SIMULATED ACTIVE', 'SIMULATED ACTIVE', '100% (Boosted)', 'SIMULATED BUFFER');
+            mounaPoles.get('MOUNA-001').light.intensity = 38;
+            mounaPoles.get('MOUNA-001').statusMat.color.setHex(0xef4444);
+            mounaPoles.get('MOUNA-003').light.intensity = 28;
+            document.getElementById('evBadge').textContent = 'URGENT REVIEW';
+            document.getElementById('evId').textContent = 'INC-SIM-209';
+            document.getElementById('evTime').textContent = `00:${t.toFixed(1)}`;
+            document.getElementById('evSource').textContent = 'MOUNA-001 Radar + Policy Trigger';
+            document.getElementById('evMove').textContent = 'Forced displacement / multi-person cluster';
+            document.getElementById('evClass').textContent = 'Possible Serious Physical Distress';
+            document.getElementById('evScore').textContent = '0.86';
+            document.getElementById('evSev').textContent = 'High / Moderate Uncertainty';
+            document.getElementById('evVerify').textContent = 'Urgent Human Review Requested';
+            document.getElementById('evAction').textContent = 'Approve simulated escalation';
+            document.getElementById('reviewActions').style.display = 'flex';
+            addTimeline('Radar anomaly detected. Candidate incident INC-SIM-209 created.', 'warn');
+            addTimeline('Camera & microphone simulation activated per event policy.', 'alert');
+            addTimeline('MOUNA-001 & neighbouring pole illumination boosted to 100%.', 'warn');
+        }
+    }
+
+    if (sc === 'fall') {
+        if (t > 2.0 && simState.stage === 0) {
+            simState.stage = 1;
+            actorWoman.rotation.z = Math.PI / 2;
+            actorWoman.position.y = 0.35;
+            setDeviceUI('SIMULATED ACTIVE', 'SIMULATED ACTIVE', '100% (Boosted)', 'SIMULATED BUFFER');
+            document.getElementById('evBadge').textContent = 'MEDICAL / FALL';
+            document.getElementById('evId').textContent = 'INC-SIM-302';
+            document.getElementById('evTime').textContent = `00:${t.toFixed(1)}`;
+            document.getElementById('evSource').textContent = 'MOUNA-001 Radar';
+            document.getElementById('evMove').textContent = 'Rapid vertical drop & immobility';
+            document.getElementById('evClass').textContent = 'Possible Fall / Medical Distress';
+            document.getElementById('evScore').textContent = '0.79';
+            document.getElementById('evVerify').textContent = 'Human Review Requested';
+            document.getElementById('reviewActions').style.display = 'flex';
+            addTimeline('Fall-like vertical drop detected. Human review requested.', 'warn');
+        }
+    }
+}
+
+// ==========================================
+// UI EVENT HANDLERS
+// ==========================================
+document.querySelectorAll('#camBar .vp-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#camBar .vp-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        goToPreset(btn.dataset.preset);
+    });
+});
+
+document.getElementById('btnDayNight').addEventListener('click', () => setDayNight(!isDaytime));
+document.getElementById('btnRadarOverlay').addEventListener('click', (e) => {
+    radarOverlayGroup.visible = !radarOverlayGroup.visible;
+    e.target.textContent = `Radar Coverage: ${radarOverlayGroup.visible ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active', radarOverlayGroup.visible);
+});
+
+document.getElementById('scenarioSelect').addEventListener('change', (e) => {
+    simState.scenario = e.target.value;
+    resetSimulation();
+});
+document.getElementById('btnStart').addEventListener('click', () => {
+    if (!simState.running) resetSimulation();
+    simState.running = true;
+    simState.paused = false;
+    actorWoman.rotation.z = 0;
+    addTimeline(`Started: ${document.getElementById('scenarioSelect').selectedOptions[0].text}`);
+});
+document.getElementById('btnPause').addEventListener('click', () => {
+    simState.paused = !simState.paused;
+    document.getElementById('btnPause').textContent = simState.paused ? 'Resume' : 'Pause';
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+    actorWoman.rotation.z = 0;
+    resetSimulation();
+});
+
+document.getElementById('btnMarkBenign').addEventListener('click', () => {
+    document.getElementById('evBadge').textContent = 'CLOSED (BENIGN)';
+    document.getElementById('evVerify').textContent = 'Confirmed Benign by Presenter';
+    document.getElementById('resClose').textContent = 'Closed · No Dispatch';
+    document.getElementById('reviewActions').style.display = 'none';
+    addTimeline('Presenter marked event benign. Closed without emergency dispatch.', 'ok');
+});
+
+document.getElementById('btnApproveEscalate').addEventListener('click', () => {
+    document.getElementById('evBadge').textContent = 'ESCALATED (MOCK)';
+    document.getElementById('evVerify').textContent = 'Approved by Presenter';
+    document.getElementById('resPrio').textContent = 'HIGH (Simulated)';
+    document.getElementById('resStatus').textContent = 'DELIVERED (LOCAL MOCK)';
+    document.getElementById('resTime').textContent = `00:${simState.elapsed.toFixed(1)}`;
+    document.getElementById('resAck').textContent = 'Acknowledged · Sector-4 Desk';
+    document.getElementById('resUnit').textContent = 'Mock Patrol Unit P-12';
+    document.getElementById('resClose').textContent = 'Active Response (Simulated)';
+    document.getElementById('reviewActions').style.display = 'none';
+    addTimeline('Presenter approved simulated escalation. Mock alert delivered to Sector-4 Police Station.', 'alert');
+});
+
+// Component Selection
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerup', (e) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects([streetlightsGroup], true);
+    if (hits.length > 0) {
+        const name = hits[0].object.name || 'MOUNA Component';
+        document.getElementById('selName').textContent = name;
+        const poleId = name.split('_')[0];
+        if (mounaPoles.has(poleId)) {
+            const p = mounaPoles.get(poleId);
+            document.getElementById('devIdBadge').textContent = poleId;
+            document.getElementById('devZone').textContent = p.zone;
+            document.getElementById('devLoc').textContent = `(${p.x.toFixed(1)}, 0.2, ${p.z.toFixed(1)})`;
+        }
+    }
+});
+
+// Resize & Loop
+window.addEventListener('resize', () => {
+    camera.aspect = viewportEl.clientWidth / viewportEl.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(viewportEl.clientWidth, viewportEl.clientHeight);
+});
+
+const clock = new THREE.Clock();
+resetSimulation();
+
+function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.1);
+
+    if (camTransition) {
+        camTransition.t = Math.min(1, camTransition.t + dt * 2.2);
+        const s = camTransition.t * camTransition.t * (3 - 2 * camTransition.t);
+        camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, s);
+        controls.target.lerpVectors(camTransition.startTarget, camTransition.endTarget, s);
+        if (camTransition.t >= 1) camTransition = null;
+    }
+
+    updateScenarioStep(dt);
+    controls.update();
+    renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
